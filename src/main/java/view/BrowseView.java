@@ -7,7 +7,10 @@ import interface_adapter.browse.BrowseViewModel;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
+import javax.swing.table.JTableHeader;
+import javax.swing.table.DefaultTableCellRenderer;
 import java.util.Comparator;
+
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
@@ -35,6 +38,7 @@ public class BrowseView extends JPanel
                     "Questions",
                     "Created"
             );
+
     /**
      * Enables sorting by column headers in the quiz
      * and attempt history tables.
@@ -57,7 +61,11 @@ public class BrowseView extends JPanel
         quizSorter.setComparator(2,
                 Comparator.<String>naturalOrder());
 
+        // Sort by one column at a time.
+        quizSorter.setMaxSortKeys(1);
+
         quizTable.setRowSorter(quizSorter);
+        configureTableHeader(quizTable);
 
         TableRowSorter<DefaultTableModel> attemptSorter =
                 new TableRowSorter<>(attemptTableModel);
@@ -75,8 +83,86 @@ public class BrowseView extends JPanel
         attemptSorter.setComparator(2,
                 Comparator.<String>naturalOrder());
 
+        // Sort by one column at a time.
+        attemptSorter.setMaxSortKeys(1);
+
         attemptTable.setRowSorter(attemptSorter);
+        configureTableHeader(attemptTable);
+
+        // Display saved quizzes alphabetically by default.
+        quizSorter.setSortKeys(List.of(
+                new RowSorter.SortKey(0, SortOrder.ASCENDING)
+        ));
+
+        // Display the most recent attempts first by default.
+        attemptSorter.setSortKeys(List.of(
+                new RowSorter.SortKey(2, SortOrder.DESCENDING)
+        ));
     }
+
+    /**
+     * Configures the table headers for sorting.
+     * Prevents accidental column resizing and reordering,
+     * and displays the current sorting direction.
+     *
+     * @param table the table whose headers are configured
+     */
+    private void configureTableHeader(JTable table) {
+
+        JTableHeader header = table.getTableHeader();
+
+        // Prevent accidental dragging and resizing.
+        header.setReorderingAllowed(false);
+        header.setResizingAllowed(false);
+
+        header.setToolTipText(
+                "Click a column header to change the sorting order.");
+
+        DefaultTableCellRenderer renderer =
+                new DefaultTableCellRenderer();
+
+        header.setDefaultRenderer(
+                (t, value, isSelected, hasFocus, row, column) -> {
+
+                    int modelColumn =
+                            t.convertColumnIndexToModel(column);
+
+                    // Display an indicator even when the column is unsorted.
+                    String arrow = " ↕";
+
+                    for (RowSorter.SortKey key :
+                            t.getRowSorter().getSortKeys()) {
+
+                        if (key.getColumn() == modelColumn) {
+
+                            if (key.getSortOrder() == SortOrder.ASCENDING) {
+                                arrow = " ▲";
+                            } else if (key.getSortOrder() == SortOrder.DESCENDING) {
+                                arrow = " ▼";
+                            }
+
+                            break;
+                        }
+                    }
+
+                    renderer.getTableCellRendererComponent(
+                            t, value + arrow, false, false, row, column);
+
+                    renderer.setFont(header.getFont());
+                    renderer.setForeground(header.getForeground());
+                    renderer.setBackground(header.getBackground());
+                    renderer.setHorizontalAlignment(SwingConstants.LEFT);
+                    renderer.setBorder(
+                            UIManager.getBorder("TableHeader.cellBorder"));
+
+                    return renderer;
+                });
+
+        // Update the indicators whenever the sorting order changes.
+        table.getRowSorter().addRowSorterListener(
+                event -> header.repaint());
+    }
+
     /**
      * Converts a displayed score such as "8/10"
      * into a fraction for numerical comparison.
@@ -137,6 +223,7 @@ public class BrowseView extends JPanel
                 ListSelectionModel.SINGLE_SELECTION);
 
         configureTableSorting();
+
 
         quizTable.getSelectionModel().addListSelectionListener(event -> {
             if (!event.getValueIsAdjusting()
