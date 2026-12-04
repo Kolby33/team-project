@@ -35,7 +35,7 @@ public class CreateQuizView extends JPanel {
         saveButton.setEnabled(false);
 
         // NEW: Create the navigation button
-        goToPlayButton = new JButton("Go to Play Quiz ▶");
+        goToPlayButton = new JButton("Back to Library");
 
         buttonPanel.add(fetchButton);
         buttonPanel.add(saveButton);
@@ -99,7 +99,7 @@ public class CreateQuizView extends JPanel {
     }
 
     public void showSaveSuccess() {
-        statusArea.setText("Success! Quiz saved to database. Click 'Go to Play Quiz' to play it!");
+        statusArea.setText("Success! Quiz saved to database. Return to the library to play it!");
         nameField.setText("");
         listModel.clear();
         saveButton.setEnabled(false);

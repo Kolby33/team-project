@@ -1,3 +1,4 @@
+
 package app;
 
 import java.awt.CardLayout;
@@ -13,6 +14,8 @@ import interface_adapter.browse.BrowseViewModel;
 import interface_adapter.play_quiz.PlayQuizController;
 import interface_adapter.play_quiz.PlayQuizPresenter;
 import interface_adapter.play_quiz.PlayQuizViewModel;
+import interface_adapter.create_quiz.CreateQuizController;
+import interface_adapter.create_quiz.CreateQuizPresenter;
 import use_case.browse.BrowseDataAccessInterface;
 import use_case.browse.BrowseInputBoundary;
 import use_case.browse.BrowseInteractor;
@@ -21,8 +24,14 @@ import use_case.play_quiz.PlayQuizDataAccessInterface;
 import use_case.play_quiz.PlayQuizInputBoundary;
 import use_case.play_quiz.PlayQuizInteractor;
 import use_case.play_quiz.PlayQuizOutputBoundary;
+import use_case.create_quiz.CreateQuizInputBoundary;
+import use_case.create_quiz.CreateQuizOutputBoundary;
+import use_case.create_quiz.CreateQuizInteractor;
+import use_case.create_quiz.FetchQuestionsDataAccessInterface;
+import use_case.create_quiz.SaveQuizDataAccessInterface;
 import view.BrowseView;
 import view.PlayQuizView;
+import view.CreateQuizView;
 import view.ViewManager;
 
 /**
@@ -44,15 +53,31 @@ public class AppBuilder {
   private PlayQuizViewModel playQuizViewModel;
   private PlayQuizView playQuizView;
 
+  // Create Quiz components from Sarah's implementation (PR #8).
+  private CreateQuizView createQuizView;
+  private final FetchQuestionsDataAccessInterface fetchQuestionsDataAccessObject;
+  private final SaveQuizDataAccessInterface saveQuizDataAccessObject;
+
   /**
    * Creates the builder.
+   *
+   * Extended during Browse/Create Quiz integration to include Sarah's
+   * API gateway and a separate interface for saving quizzes.
+   * The same JSON DAO can be used for Browse, Play and Save Quiz.
+   *
    * @param playQuizDataAccessObject storage used by Play Quiz
    * @param browseDataAccessObject storage used by Browse
+   * @param fetchQuestionsDataAccessObject API gateway used by Create Quiz
+   * @param saveQuizDataAccessObject storage used to save created quizzes
    */
   public AppBuilder(PlayQuizDataAccessInterface playQuizDataAccessObject,
-                    BrowseDataAccessInterface browseDataAccessObject) {
+                    BrowseDataAccessInterface browseDataAccessObject,
+                    FetchQuestionsDataAccessInterface fetchQuestionsDataAccessObject,
+                    SaveQuizDataAccessInterface saveQuizDataAccessObject) {
     this.playQuizDataAccessObject = playQuizDataAccessObject;
     this.browseDataAccessObject = browseDataAccessObject;
+    this.fetchQuestionsDataAccessObject = fetchQuestionsDataAccessObject;
+    this.saveQuizDataAccessObject = saveQuizDataAccessObject;
     cardPanel.setLayout(cardLayout);
     new ViewManager(cardPanel, cardLayout, viewManagerModel);
   }
@@ -99,11 +124,58 @@ public class AppBuilder {
    */
   public AppBuilder addPlayQuizUseCase() {
     final PlayQuizOutputBoundary presenter =
-        new PlayQuizPresenter(playQuizViewModel, viewManagerModel, browseViewModel.getViewName());
+            new PlayQuizPresenter(playQuizViewModel, viewManagerModel, browseViewModel.getViewName());
     final PlayQuizInputBoundary interactor = new PlayQuizInteractor(playQuizDataAccessObject, presenter);
     final PlayQuizController playQuizController = new PlayQuizController(interactor);
     playQuizView.setPlayQuizController(playQuizController);
     browseView.setPlayAction(playQuizController::startQuiz);
+    return this;
+  }
+
+  /**
+   * Adds the Create Quiz view.
+   * Originally implemented by Sarah in PR #8.
+   *
+   * Updated during Browse integration so that the Create Quiz button
+   * on Browse opens this view, and returning from Create Quiz
+   * refreshes the saved quiz list.
+   *
+   * Call addBrowseView() and addBrowseUseCase() first.
+   * @return this builder
+   */
+  public AppBuilder addCreateQuizView() {
+    createQuizView = new CreateQuizView();
+
+    // Browse -> Create Quiz (Use Case 4 integration).
+    browseView.setCreateAction(() -> {
+      viewManagerModel.setState(createQuizView.getViewName());
+      viewManagerModel.firePropertyChanged();
+    });
+
+    // Sarah's existing navigation callback now returns to Browse
+    // instead of going directly to the Play Quiz screen.
+    createQuizView.setNavigateToPlay(browseController::refresh);
+
+    cardPanel.add(createQuizView, createQuizView.getViewName());
+    return this;
+  }
+
+  /**
+   * Adds the Create Quiz use case. Call addCreateQuizView() first.
+   * Originally implemented by Sarah in PR #8.
+   *
+   * Updated during integration to inject the Save Quiz data access
+   * interface directly, rather than casting the Play Quiz DAO.
+   * This allows created quizzes to use the shared JSON storage.
+   *
+   * @return this builder
+   */
+  public AppBuilder addCreateQuizUseCase() {
+    final CreateQuizOutputBoundary presenter = new CreateQuizPresenter(createQuizView);
+    final CreateQuizInputBoundary interactor = new CreateQuizInteractor(fetchQuestionsDataAccessObject, presenter);
+
+    createQuizView.setController(new CreateQuizController(interactor, saveQuizDataAccessObject));
+
     return this;
   }
 
