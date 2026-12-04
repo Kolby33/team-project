@@ -14,6 +14,7 @@ import java.util.Comparator;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.awt.event.MouseEvent;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.List;
@@ -100,16 +101,51 @@ public class BrowseView extends JPanel
         ));
     }
 
+
     /**
      * Configures the table headers for sorting.
      * Prevents accidental column resizing and reordering,
      * and displays the current sorting direction.
      *
+     * Overrides Swing's default multi-click behaviour so
+     * every individual left click changes the sorting order.
+     *
      * @param table the table whose headers are configured
      */
     private void configureTableHeader(JTable table) {
 
-        JTableHeader header = table.getTableHeader();
+        JTableHeader header = new JTableHeader(table.getColumnModel()) {
+
+            @Override
+            protected void processMouseEvent(MouseEvent event) {
+
+                // Handle every left click instead of ignoring
+                // even-numbered clicks in a multi-click sequence.
+                if (event.getID() == MouseEvent.MOUSE_CLICKED
+                        && SwingUtilities.isLeftMouseButton(event)
+                        && isEnabled()
+                        && !event.isPopupTrigger()) {
+
+                    int column = columnAtPoint(event.getPoint());
+
+                    if (column != -1 && table.getRowSorter() != null) {
+
+                        int modelColumn =
+                                table.convertColumnIndexToModel(column);
+
+                        table.getRowSorter().toggleSortOrder(modelColumn);
+                    }
+
+                    // Prevent Swing's default handler from sorting again.
+                    event.consume();
+                    return;
+                }
+
+                super.processMouseEvent(event);
+            }
+        };
+
+        table.setTableHeader(header);
 
         // Prevent accidental dragging and resizing.
         header.setReorderingAllowed(false);
