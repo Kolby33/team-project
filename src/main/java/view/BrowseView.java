@@ -6,6 +6,8 @@ import interface_adapter.browse.BrowseViewModel;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableRowSorter;
+import java.util.Comparator;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
@@ -33,7 +35,63 @@ public class BrowseView extends JPanel
                     "Questions",
                     "Created"
             );
+    /**
+     * Enables sorting by column headers in the quiz
+     * and attempt history tables.
+     */
+    private void configureTableSorting() {
 
+        TableRowSorter<DefaultTableModel> quizSorter =
+                new TableRowSorter<>(quizTableModel);
+
+        // Sort quiz names alphabetically.
+        quizSorter.setComparator(0,
+                String.CASE_INSENSITIVE_ORDER);
+
+        // Sort question counts numerically.
+        quizSorter.setComparator(1,
+                Comparator.comparingInt(
+                        (String value) -> Integer.parseInt(value)));
+
+        // Sort creation dates chronologically.
+        quizSorter.setComparator(2,
+                Comparator.<String>naturalOrder());
+
+        quizTable.setRowSorter(quizSorter);
+
+        TableRowSorter<DefaultTableModel> attemptSorter =
+                new TableRowSorter<>(attemptTableModel);
+
+        // Sort quiz names alphabetically.
+        attemptSorter.setComparator(0,
+                String.CASE_INSENSITIVE_ORDER);
+
+        // Sort scores by the proportion of correct answers.
+        attemptSorter.setComparator(1,
+                Comparator.comparingDouble(
+                        BrowseView::scoreFraction));
+
+        // Sort completion dates chronologically.
+        attemptSorter.setComparator(2,
+                Comparator.<String>naturalOrder());
+
+        attemptTable.setRowSorter(attemptSorter);
+    }
+    /**
+     * Converts a displayed score such as "8/10"
+     * into a fraction for numerical comparison.
+     *
+     * @param score the displayed attempt score
+     * @return the proportion of correct answers
+     */
+    private static double scoreFraction(String score) {
+        String[] parts = score.split("/");
+
+        double correct = Double.parseDouble(parts[0]);
+        double total = Double.parseDouble(parts[1]);
+
+        return total == 0 ? 0.0 : correct / total;
+    }
     private final DefaultTableModel attemptTableModel =
             createTableModel(
                     "Quiz Name",
@@ -77,6 +135,8 @@ public class BrowseView extends JPanel
 
         attemptTable.setSelectionMode(
                 ListSelectionModel.SINGLE_SELECTION);
+
+        configureTableSorting();
 
         quizTable.getSelectionModel().addListSelectionListener(event -> {
             if (!event.getValueIsAdjusting()
