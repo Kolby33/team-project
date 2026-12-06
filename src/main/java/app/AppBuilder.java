@@ -16,6 +16,7 @@ import interface_adapter.play_quiz.PlayQuizPresenter;
 import interface_adapter.play_quiz.PlayQuizViewModel;
 import interface_adapter.create_quiz.CreateQuizController;
 import interface_adapter.create_quiz.CreateQuizPresenter;
+import interface_adapter.create_quiz.CreateQuizViewModel;
 import interface_adapter.view_results.ViewResultsController;
 import interface_adapter.view_results.ViewResultsPresenter;
 import interface_adapter.view_results.ViewResultsViewModel;
@@ -66,6 +67,7 @@ public class AppBuilder {
     private ViewResultsViewModel viewResultsViewModel;
     private ViewResultsView viewResultsView;
 
+    private CreateQuizViewModel createQuizViewModel;
     // Create Quiz components from implementation (PR #8).
     private CreateQuizView createQuizView;
     private final FetchQuestionsDataAccessInterface fetchQuestionsDataAccessObject;
@@ -158,7 +160,8 @@ public class AppBuilder {
      * @return this builder
      */
     public AppBuilder addCreateQuizView() {
-        createQuizView = new CreateQuizView();
+        createQuizViewModel = new CreateQuizViewModel();
+        createQuizView = new CreateQuizView(createQuizViewModel);
 
         // Browse -> Create Quiz (Use Case 4 integration).
         browseView.setCreateAction(() -> {
@@ -185,7 +188,7 @@ public class AppBuilder {
      * @return this builder
      */
     public AppBuilder addCreateQuizUseCase() {
-        final CreateQuizOutputBoundary presenter = new CreateQuizPresenter(createQuizView);
+        final CreateQuizOutputBoundary presenter = new CreateQuizPresenter(createQuizViewModel);
 
         // Pass the save data access object directly into the interactor.
         final CreateQuizInputBoundary interactor = new CreateQuizInteractor(

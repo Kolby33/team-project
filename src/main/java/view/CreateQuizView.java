@@ -1,26 +1,54 @@
 package view;
 
-import entity.Question;
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.awt.GridLayout;
+import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
+import java.util.ArrayList;
+
+import javax.swing.DefaultListModel;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+
 import interface_adapter.create_quiz.CreateQuizController;
+import interface_adapter.create_quiz.CreateQuizState;
+import interface_adapter.create_quiz.CreateQuizViewModel;
 
-import javax.swing.*;
-import java.awt.*;
-import java.util.List;
+/**
+ * The screen where a quiz is created from questions fetched from the trivia API.
+ * It only displays the CreateQuizState and forwards button clicks to the controller.
+ */
+public class CreateQuizView extends JPanel implements PropertyChangeListener {
+    private final CreateQuizViewModel viewModel;
 
-public class CreateQuizView extends JPanel {
     private final JTextField nameField;
     private final JButton fetchButton;
     private final JButton saveButton;
-    private final JButton goToPlayButton; // NEW BUTTON
-    private final DefaultListModel<Question> listModel;
-    private final JList<Question> questionList;
+    private final JButton goToPlayButton;
+    private final DefaultListModel<String> listModel;
+    private final JList<String> questionList;
     private final JTextArea statusArea;
     private final JScrollPane statusScroll;
 
     private CreateQuizController controller;
-    private List<Question> currentQuestions;
 
-    public CreateQuizView() {
+    /** What the navigation button does. Set when the app is wired together. */
+    private Runnable navigateToPlay;
+
+    /**
+     * Creates the Create Quiz screen and starts listening to its view model.
+     * @param viewModel the view model whose state this screen shows
+     */
+    public CreateQuizView(CreateQuizViewModel viewModel) {
+        this.viewModel = viewModel;
+        viewModel.addPropertyChangeListener(this);
+
         setLayout(new BorderLayout());
 
         JPanel topPanel = new JPanel(new GridLayout(2, 1));
@@ -33,13 +61,11 @@ public class CreateQuizView extends JPanel {
         fetchButton = new JButton("Fetch API Questions");
         saveButton = new JButton("Save Quiz to Database");
         saveButton.setEnabled(false);
-
-        // NEW: Create the navigation button
         goToPlayButton = new JButton("Go to Play Quiz ▶");
 
         buttonPanel.add(fetchButton);
         buttonPanel.add(saveButton);
-        buttonPanel.add(goToPlayButton); // Add it to the panel
+        buttonPanel.add(goToPlayButton);
 
         topPanel.add(namePanel);
         topPanel.add(buttonPanel);
@@ -50,7 +76,6 @@ public class CreateQuizView extends JPanel {
         statusArea = new JTextArea(2, 20);
         statusArea.setEditable(false);
         statusArea.setLineWrap(true);
-        statusArea.setText(" Ready.");
         statusScroll = new JScrollPane(statusArea);
 
         add(topPanel, BorderLayout.NORTH);
@@ -69,52 +94,67 @@ public class CreateQuizView extends JPanel {
             if (controller != null) {
                 String quizName = nameField.getText().trim();
                 if (quizName.isEmpty()) {
-                    showError("Please enter a quiz name first.");
+                    statusArea.setText("Error: Please enter a quiz name first.");
                     return;
                 }
-                controller.saveQuiz(quizName, currentQuestions);
+                controller.saveQuiz(quizName, viewModel.getState().getQuestions());
                 showSaveSuccess();
             }
         });
 
-        // NEW: What happens when you click "Go to Play Quiz"
         goToPlayButton.addActionListener(e -> {
-            // We will wire this up in AppBuilder!
             if (navigateToPlay != null) {
                 navigateToPlay.run();
             }
         });
+
+        showState(viewModel.getState());
     }
 
+    /**
+     * Sets the controller that button clicks are sent to.
+     * @param controller the Create Quiz controller
+     */
     public void setController(CreateQuizController controller) {
         this.controller = controller;
     }
 
-    public void showPreview(List<Question> questions) {
-        this.currentQuestions = questions;
-        listModel.clear();
-        for (Question q : questions) listModel.addElement(q);
-        saveButton.setEnabled(true);
-        statusArea.setText("Success! Fetched " + questions.size() + " questions. Enter a name and click Save.");
+    @Override
+    public void propertyChange(PropertyChangeEvent evt) {
+        showState((CreateQuizState) evt.getNewValue());
     }
 
-    public void showSaveSuccess() {
-        statusArea.setText("Success! Quiz saved to database. Click 'Go to Play Quiz' to play it!");
+    private void showState(CreateQuizState state) {
+        listModel.clear();
+        for (String questionText : state.getQuestionTexts()) {
+            listModel.addElement(questionText);
+        }
+        saveButton.setEnabled(state.canSave());
+        statusArea.setText(state.getStatusMessage());
+    }
+
+    private void showSaveSuccess() {
+        final CreateQuizState state = viewModel.getState();
+        state.setQuestions(new ArrayList<>());
+        state.setQuestionTexts(new ArrayList<>());
+        state.setCanSave(false);
+        state.setStatusMessage("Success! Quiz saved to database. Click 'Go to Play Quiz' to play it!");
         nameField.setText("");
-        listModel.clear();
-        saveButton.setEnabled(false);
+        viewModel.firePropertyChanged();
     }
 
-    public void showError(String error) {
-        statusArea.setText("Error: " + error);
-    }
-
+    /**
+     * Returns the name used to register this screen with the view manager.
+     * @return the view name
+     */
     public String getViewName() {
-        return "create quiz";
+        return viewModel.getViewName();
     }
 
-    // NEW: A way for AppBuilder to inject the navigation logic
-    private Runnable navigateToPlay;
+    /**
+     * Sets what happens when the navigation button is clicked.
+     * @param navigateToPlay the action to run
+     */
     public void setNavigateToPlay(Runnable navigateToPlay) {
         this.navigateToPlay = navigateToPlay;
     }

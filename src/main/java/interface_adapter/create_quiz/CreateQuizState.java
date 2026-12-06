@@ -1,0 +1,80 @@
+package interface_adapter.create_quiz;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import entity.Question;
+
+/**
+ * Everything the Create Quiz screen needs to show.
+ */
+public class CreateQuizState {
+    private List<Question> questions = new ArrayList<>();
+    private List<String> questionTexts = new ArrayList<>();
+    private String statusMessage = "Ready.";
+    private boolean canSave;
+
+    /**
+     * Returns the fetched questions, which are passed back when the quiz is saved.
+     * @return the fetched questions
+     */
+    public List<Question> getQuestions() {
+        return questions;
+    }
+
+    /**
+     * Sets the fetched questions.
+     * @param questions the fetched questions
+     */
+    public void setQuestions(List<Question> questions) {
+        this.questions = questions;
+    }
+
+    /**
+     * Returns the question texts to list on screen.
+     * @return the question texts
+     */
+    public List<String> getQuestionTexts() {
+        return questionTexts;
+    }
+
+    /**
+     * Sets the question texts to list on screen.
+     * @param questionTexts the question texts
+     */
+    public void setQuestionTexts(List<String> questionTexts) {
+        this.questionTexts = questionTexts;
+    }
+
+    /**
+     * Returns the message shown in the status area.
+     * @return the status message
+     */
+    public String getStatusMessage() {
+        return statusMessage;
+    }
+
+    /**
+     * Sets the message shown in the status area.
+     * @param statusMessage the status message
+     */
+    public void setStatusMessage(String statusMessage) {
+        this.statusMessage = statusMessage;
+    }
+
+    /**
+     * Returns whether the Save button should be enabled.
+     * @return true if there are questions to save
+     */
+    public boolean canSave() {
+        return canSave;
+    }
+
+    /**
+     * Sets whether the Save button should be enabled.
+     * @param canSave true if there are questions to save
+     */
+    public void setCanSave(boolean canSave) {
+        this.canSave = canSave;
+    }
+}

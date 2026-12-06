@@ -1,25 +1,46 @@
 package interface_adapter.create_quiz;
 
-import entity.Question;
-import use_case.create_quiz.CreateQuizOutputBoundary;
-import view.CreateQuizView;
-
+import java.util.ArrayList;
 import java.util.List;
 
-public class CreateQuizPresenter implements CreateQuizOutputBoundary {
-    private final CreateQuizView view;
+import entity.Question;
+import use_case.create_quiz.CreateQuizOutputBoundary;
 
-    public CreateQuizPresenter(CreateQuizView view) {
-        this.view = view;
+/**
+ * Presenter for the Create Quiz use case: puts the results into the
+ * CreateQuizViewModel, and the view updates itself when the state changes.
+ */
+public class CreateQuizPresenter implements CreateQuizOutputBoundary {
+    private final CreateQuizViewModel createQuizViewModel;
+
+    /**
+     * Creates the presenter.
+     * @param createQuizViewModel the view model of the Create Quiz screen
+     */
+    public CreateQuizPresenter(CreateQuizViewModel createQuizViewModel) {
+        this.createQuizViewModel = createQuizViewModel;
     }
 
     @Override
     public void prepareSuccessView(List<Question> questions) {
-        view.showPreview(questions);
+        final List<String> questionTexts = new ArrayList<>();
+        for (Question question : questions) {
+            questionTexts.add(question.getText());
+        }
+
+        final CreateQuizState state = createQuizViewModel.getState();
+        state.setQuestions(questions);
+        state.setQuestionTexts(questionTexts);
+        state.setCanSave(true);
+        state.setStatusMessage("Success! Fetched " + questions.size()
+                + " questions. Enter a name and click Save.");
+        createQuizViewModel.firePropertyChanged();
     }
 
     @Override
     public void prepareFailView(String error) {
-        view.showError(error);
+        final CreateQuizState state = createQuizViewModel.getState();
+        state.setStatusMessage("Error: " + error);
+        createQuizViewModel.firePropertyChanged();
     }
 }
