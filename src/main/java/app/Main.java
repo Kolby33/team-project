@@ -17,6 +17,10 @@ import data_access.OpenTriviaGateway;
  */
 public class Main {
 
+    /**
+     * Builds the app and shows the window.
+     * @param args not used
+     */
     public static void main(String[] args) {
         final JsonQuizDataAccessObject quizDataAccessObject = new JsonQuizDataAccessObject();
 

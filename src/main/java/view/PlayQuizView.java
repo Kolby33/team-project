@@ -83,6 +83,10 @@ public class PlayQuizView extends JPanel implements PropertyChangeListener {
   private ViewResultsController viewResultsController;
   private final JButton resultsButton = new JButton("View results");
 
+  /**
+   * Creates the Play Quiz screen and starts listening to its view model.
+   * @param playQuizViewModel the view model whose state this screen shows
+   */
   public PlayQuizView(PlayQuizViewModel playQuizViewModel) {
     playQuizViewModel.addPropertyChangeListener(this);
 

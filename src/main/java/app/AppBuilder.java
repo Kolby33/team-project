@@ -81,6 +81,8 @@ public class AppBuilder {
      * @param browseDataAccessObject storage used by Browse
      * @param fetchQuestionsDataAccessObject API gateway used by Create Quiz
      * @param saveQuizDataAccessObject storage used to save created quizzes
+     * @param viewResultsDataAccessObject storage used by View Results to load attempts
+     *
      */
     public AppBuilder(PlayQuizDataAccessInterface playQuizDataAccessObject,
                       BrowseDataAccessInterface browseDataAccessObject,
