@@ -17,6 +17,11 @@ public class ViewResultsInteractor implements ViewResultsInputBoundary {
     private final ViewResultsDataAccessInterface resultsDataAccessObject;
     private final ViewResultsOutputBoundary viewResultsPresenter;
 
+    /**
+     * Creates the interactor.
+     * @param resultsDataAccessObject where attempts are loaded from
+     * @param viewResultsPresenter where the results are sent to be shown
+     */
     public ViewResultsInteractor(ViewResultsDataAccessInterface resultsDataAccessObject,
             ViewResultsOutputBoundary viewResultsPresenter) {
         this.resultsDataAccessObject = resultsDataAccessObject;
@@ -35,7 +40,7 @@ public class ViewResultsInteractor implements ViewResultsInputBoundary {
             return;
         }
         if (found.isEmpty()) {
-            viewResultsPresenter.prepareFailView("Attempt not found: " + attemptId);
+            viewResultsPresenter.prepareFailView("Couldn't find that attempt.");
             return;
         }
 

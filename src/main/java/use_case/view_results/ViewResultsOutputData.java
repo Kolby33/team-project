@@ -16,6 +16,13 @@ public class ViewResultsOutputData {
     private final String correctAnswer;
     private final boolean correct;
 
+    /**
+     * Creates the result of one question.
+     * @param questionText the question
+     * @param yourAnswer the player's answer, or a note that it was skipped
+     * @param correctAnswer the right answer
+     * @param correct whether the player was right
+     */
     public Row(String questionText, String yourAnswer, String correctAnswer, boolean correct) {
       this.questionText = questionText;
       this.yourAnswer = yourAnswer;
@@ -45,6 +52,13 @@ public class ViewResultsOutputData {
   private final int totalQuestions;
   private final List<Row> rows;
 
+  /**
+   * Creates the output data.
+   * @param quizName the name of the quiz that was played
+   * @param score how many questions were answered correctly
+   * @param totalQuestions how many questions the quiz had
+   * @param rows one result per question, in quiz order
+   */
   public ViewResultsOutputData(String quizName, int score, int totalQuestions, List<Row> rows) {
     this.quizName = quizName;
     this.score = score;

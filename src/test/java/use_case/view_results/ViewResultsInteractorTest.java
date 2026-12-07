@@ -79,7 +79,7 @@ class ViewResultsInteractorTest {
     void failsWhenAttemptDoesNotExist() {
         interactor.execute(new ViewResultsInputData("missing"));
 
-        assertEquals("Attempt not found: missing", presenter.error);
+        assertEquals("Couldn't find that attempt.", presenter.error);
         assertNull(presenter.results);
     }
 

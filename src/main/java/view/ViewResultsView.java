@@ -2,6 +2,7 @@ package view;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.FlowLayout;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
@@ -13,6 +14,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
 import interface_adapter.view_results.ViewResultsState;
@@ -40,6 +42,10 @@ public class ViewResultsView extends JPanel implements PropertyChangeListener {
   /** What the Done button does. Set when the app is wired together. */
   private Runnable doneAction = () -> { };
 
+  /**
+   * Creates the view.
+   * @param viewResultsViewModel the view model this screen displays
+   */
   public ViewResultsView(ViewResultsViewModel viewResultsViewModel) {
     viewResultsViewModel.addPropertyChangeListener(this);
 
@@ -57,7 +63,9 @@ public class ViewResultsView extends JPanel implements PropertyChangeListener {
 
     setLayout(new BorderLayout());
     add(header, BorderLayout.NORTH);
-    add(new JScrollPane(new JTable(tableModel)), BorderLayout.CENTER);
+    final JTable table = new JTable(tableModel);
+    table.setDefaultRenderer(Object.class, new FullTextRenderer());
+    add(new JScrollPane(table), BorderLayout.CENTER);
     add(bottom, BorderLayout.SOUTH);
 
     showState(viewResultsViewModel.getState());
@@ -84,6 +92,17 @@ public class ViewResultsView extends JPanel implements PropertyChangeListener {
     tableModel.setRowCount(0);
     for (String[] row : state.getRows()) {
       tableModel.addRow(row);
+    }
+  }
+
+  /** Shows a cell's full text on hover, since long text is cut off in the column. */
+  private static final class FullTextRenderer extends DefaultTableCellRenderer {
+    @Override
+    public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
+                                                   boolean hasFocus, int row, int column) {
+      super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+      setToolTipText(getText());
+      return this;
     }
   }
 }

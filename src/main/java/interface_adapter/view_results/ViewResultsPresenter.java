@@ -14,6 +14,11 @@ public class ViewResultsPresenter implements ViewResultsOutputBoundary {
   private final ViewResultsViewModel viewResultsViewModel;
   private final ViewManagerModel viewManagerModel;
 
+  /**
+   * Creates the presenter.
+   * @param viewResultsViewModel the view model to update
+   * @param viewManagerModel used to switch to the results screen
+   */
   public ViewResultsPresenter(ViewResultsViewModel viewResultsViewModel,
                               ViewManagerModel viewManagerModel) {
     this.viewResultsViewModel = viewResultsViewModel;
