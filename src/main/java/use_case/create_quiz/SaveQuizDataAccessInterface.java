@@ -2,8 +2,15 @@ package use_case.create_quiz;
 
 import entity.Quiz;
 
+/**
+ * Where Create Quiz saves new quizzes.
+ */
 public interface SaveQuizDataAccessInterface {
 
+    /**
+     * Saves a new quiz.
+     * @param quiz  the quiz to save
+     */
     void saveQuiz(Quiz quiz);
 
     /**
