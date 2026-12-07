@@ -8,6 +8,9 @@ import interface_adapter.ViewModel;
 public class ViewResultsViewModel extends ViewModel<ViewResultsState> {
   public static final String VIEW_NAME = "view results";
 
+  /**
+   * Creates the view model with an empty state.
+   */
   public ViewResultsViewModel() {
     super(VIEW_NAME);
     setState(new ViewResultsState());

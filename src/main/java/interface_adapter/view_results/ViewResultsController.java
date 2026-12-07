@@ -9,6 +9,10 @@ import use_case.view_results.ViewResultsInputData;
 public class ViewResultsController {
   private final ViewResultsInputBoundary viewResultsInteractor;
 
+  /**
+   * Creates the controller.
+   * @param viewResultsInteractor the use case to run
+   */
   public ViewResultsController(ViewResultsInputBoundary viewResultsInteractor) {
     this.viewResultsInteractor = viewResultsInteractor;
   }

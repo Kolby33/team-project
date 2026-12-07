@@ -6,6 +6,10 @@ package use_case.view_results;
 public class ViewResultsInputData {
   private final String attemptId;
 
+  /**
+   * Creates the input data.
+   * @param attemptId the id of the attempt to show
+   */
   public ViewResultsInputData(String attemptId) {
     this.attemptId = attemptId;
   }
