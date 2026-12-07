@@ -135,12 +135,16 @@ public class CreateQuizView extends JPanel implements PropertyChangeListener {
             }
         });
 
-        // Load the categories the first time this screen is opened.
+        // Each time this screen is opened, start a new quiz. The first time, also load the categories.
         addComponentListener(new ComponentAdapter() {
             @Override
             public void componentShown(ComponentEvent e) {
                 if (!viewModel.getState().areCategoriesLoaded()) {
                     runInBackground("Loading categories...", () -> controller.loadCategories());
+                }
+                else if (!busy) {
+                    nameField.setText("");
+                    viewModel.startNewQuiz();
                 }
             }
         });
