@@ -15,6 +15,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Formats Browse results for the screen. */
 public class BrowsePresenter
         implements BrowseOutputBoundary {
 
@@ -26,6 +27,12 @@ public class BrowsePresenter
                     .ofPattern("yyyy-MM-dd HH:mm")
                     .withZone(ZoneId.systemDefault());
 
+    /**
+     * Creates the presenter.
+     *
+     * @param viewModel holds what the Browse screen shows
+     * @param viewManagerModel controls which screen is visible
+     */
     public BrowsePresenter(
             BrowseViewModel viewModel,
             ViewManagerModel viewManagerModel) {

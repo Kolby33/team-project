@@ -5,12 +5,19 @@ import entity.Attempt;
 
 import java.util.List;
 
+/** Loads and clears the saved quizzes and attempts. */
 public class BrowseInteractor
         implements BrowseInputBoundary {
 
     private final BrowseDataAccessInterface dataAccess;
     private final BrowseOutputBoundary presenter;
 
+    /**
+     * Creates the interactor.
+     *
+     * @param dataAccess where quizzes and attempts are stored
+     * @param presenter receives the results
+     */
     public BrowseInteractor(
             BrowseDataAccessInterface dataAccess,
             BrowseOutputBoundary presenter) {

@@ -4,7 +4,20 @@ import interface_adapter.browse.BrowseController;
 import interface_adapter.browse.BrowseState;
 import interface_adapter.browse.BrowseViewModel;
 
-import javax.swing.*;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTabbedPane;
+import javax.swing.JTable;
+import javax.swing.ListSelectionModel;
+import javax.swing.RowSorter;
+import javax.swing.SortOrder;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 import javax.swing.table.JTableHeader;
@@ -22,6 +35,7 @@ import java.util.function.Consumer;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 
+/** The home screen, listing saved quizzes and past attempts. */
 public class BrowseView extends JPanel
         implements PropertyChangeListener {
 
@@ -39,6 +53,190 @@ public class BrowseView extends JPanel
                     "Questions",
                     "Created"
             );
+
+    private final DefaultTableModel attemptTableModel =
+            createTableModel(
+                    "Quiz Name",
+                    "Score",
+                    "Completed"
+            );
+
+    private final JTable quizTable =
+            new JTable(quizTableModel);
+
+    private final JTable attemptTable =
+            new JTable(attemptTableModel);
+
+    private final JButton playButton =
+            new JButton("Play Selected Quiz");
+
+    private final JButton resultsButton =
+            new JButton("View Results");
+
+    private final JButton createButton =
+            new JButton("Create Quiz");
+
+    private final JButton clearQuizzesButton =
+            new JButton("Clear Saved Quizzes");
+
+    private final JButton clearHistoryButton =
+            new JButton("Clear History");
+
+    private final JLabel statusLabel = new JLabel();
+
+    /**
+     * Creates the Browse screen.
+     *
+     * @param viewModel holds what the screen shows
+     */
+    public BrowseView(BrowseViewModel viewModel) {
+
+        this.viewModel = viewModel;
+
+        setLayout(new BorderLayout(10, 10));
+
+        setBorder(BorderFactory.createEmptyBorder(
+                10, 10, 10, 10));
+
+        viewModel.addPropertyChangeListener(this);
+
+        quizTable.setSelectionMode(
+                ListSelectionModel.SINGLE_SELECTION);
+
+        attemptTable.setSelectionMode(
+                ListSelectionModel.SINGLE_SELECTION);
+
+        configureTableSorting();
+
+
+        quizTable.getSelectionModel().addListSelectionListener(event -> {
+            if (!event.getValueIsAdjusting()
+                    && quizTable.getSelectedRow() != -1) {
+                updateStatusLabel(viewModel.getState());
+            }
+        });
+
+        attemptTable.getSelectionModel().addListSelectionListener(event -> {
+            if (!event.getValueIsAdjusting()
+                    && attemptTable.getSelectedRow() != -1) {
+                updateStatusLabel(viewModel.getState());
+            }
+        });
+
+        JPanel header = new JPanel(
+                new FlowLayout(FlowLayout.LEFT));
+
+        header.add(new JLabel("Trivia Studio"));
+        header.add(createButton);
+
+        JPanel quizzesPanel =
+                new JPanel(new BorderLayout());
+
+        quizzesPanel.add(
+                new JScrollPane(quizTable),
+                BorderLayout.CENTER);
+
+        // Actions available for saved quizzes.
+        JPanel quizActions = new JPanel(
+                new FlowLayout(FlowLayout.CENTER));
+
+        quizActions.add(playButton);
+        quizActions.add(clearQuizzesButton);
+
+        quizzesPanel.add(
+                quizActions,
+                BorderLayout.SOUTH);
+
+        JPanel historyPanel =
+                new JPanel(new BorderLayout());
+
+        historyPanel.add(
+                new JScrollPane(attemptTable),
+                BorderLayout.CENTER);
+
+        // Actions available for previous attempts.
+        JPanel historyActions = new JPanel(
+                new FlowLayout(FlowLayout.CENTER));
+
+        historyActions.add(resultsButton);
+        historyActions.add(clearHistoryButton);
+
+        historyPanel.add(
+                historyActions,
+                BorderLayout.SOUTH);
+
+        JTabbedPane tabs = new JTabbedPane();
+
+        tabs.addTab("My Quizzes", quizzesPanel);
+        tabs.addTab("Attempt History", historyPanel);
+
+        add(header, BorderLayout.NORTH);
+        add(tabs, BorderLayout.CENTER);
+        add(statusLabel, BorderLayout.SOUTH);
+
+        // Disabled until the other use cases
+        // are connected in AppBuilder.
+        playButton.setEnabled(false);
+        resultsButton.setEnabled(false);
+        createButton.setEnabled(false);
+
+        // Require confirmation before permanently deleting quizzes.
+        clearQuizzesButton.addActionListener(event -> {
+            if (controller != null && confirmClear(
+                    "Clear Saved Quizzes",
+                    "Delete all saved quizzes?\n"
+                            + "Your attempt history will be kept.\n"
+                            + "This action cannot be undone.")) {
+
+                controller.clearQuizzes();
+            }
+        });
+
+// Require confirmation before permanently deleting attempts.
+        clearHistoryButton.addActionListener(event -> {
+            if (controller != null && confirmClear(
+                    "Clear History",
+                    "Delete all previous attempts?\n"
+                            + "Your saved quizzes will be kept.\n"
+                            + "This action cannot be undone.")) {
+
+                controller.clearHistory();
+            }
+        });
+
+        addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentShown(ComponentEvent event) {
+                if (controller != null) {
+                    controller.refresh();
+                }
+            }
+        });
+
+        playButton.addActionListener(event ->
+                openSelected(
+                        quizTable,
+                        viewModel.getState().getQuizzes(),
+                        playAction
+                )
+        );
+
+        resultsButton.addActionListener(event ->
+                openSelected(
+                        attemptTable,
+                        viewModel.getState().getAttempts(),
+                        resultsAction
+                )
+        );
+
+        createButton.addActionListener(event -> {
+            if (createAction != null) {
+                createAction.run();
+            }
+        });
+
+        showState(viewModel.getState());
+    }
 
     /**
      * Enables sorting by column headers in the quiz
@@ -214,184 +412,6 @@ public class BrowseView extends JPanel
 
         return total == 0 ? 0.0 : correct / total;
     }
-    private final DefaultTableModel attemptTableModel =
-            createTableModel(
-                    "Quiz Name",
-                    "Score",
-                    "Completed"
-            );
-
-    private final JTable quizTable =
-            new JTable(quizTableModel);
-
-    private final JTable attemptTable =
-            new JTable(attemptTableModel);
-
-    private final JButton playButton =
-            new JButton("Play Selected Quiz");
-
-    private final JButton resultsButton =
-            new JButton("View Results");
-
-    private final JButton createButton =
-            new JButton("Create Quiz");
-
-    private final JButton clearQuizzesButton =
-            new JButton("Clear Saved Quizzes");
-
-    private final JButton clearHistoryButton =
-            new JButton("Clear History");
-
-    private final JLabel statusLabel = new JLabel();
-
-    public BrowseView(BrowseViewModel viewModel) {
-
-        this.viewModel = viewModel;
-
-        setLayout(new BorderLayout(10, 10));
-
-        setBorder(BorderFactory.createEmptyBorder(
-                10, 10, 10, 10));
-
-        viewModel.addPropertyChangeListener(this);
-
-        quizTable.setSelectionMode(
-                ListSelectionModel.SINGLE_SELECTION);
-
-        attemptTable.setSelectionMode(
-                ListSelectionModel.SINGLE_SELECTION);
-
-        configureTableSorting();
-
-
-        quizTable.getSelectionModel().addListSelectionListener(event -> {
-            if (!event.getValueIsAdjusting()
-                    && quizTable.getSelectedRow() != -1) {
-                updateStatusLabel(viewModel.getState());
-            }
-        });
-
-        attemptTable.getSelectionModel().addListSelectionListener(event -> {
-            if (!event.getValueIsAdjusting()
-                    && attemptTable.getSelectedRow() != -1) {
-                updateStatusLabel(viewModel.getState());
-            }
-        });
-
-        JPanel header = new JPanel(
-                new FlowLayout(FlowLayout.LEFT));
-
-        header.add(new JLabel("Trivia Studio"));
-        header.add(createButton);
-
-        JPanel quizzesPanel =
-                new JPanel(new BorderLayout());
-
-        quizzesPanel.add(
-                new JScrollPane(quizTable),
-                BorderLayout.CENTER);
-
-        // Actions available for saved quizzes.
-        JPanel quizActions = new JPanel(
-                new FlowLayout(FlowLayout.CENTER));
-
-        quizActions.add(playButton);
-        quizActions.add(clearQuizzesButton);
-
-        quizzesPanel.add(
-                quizActions,
-                BorderLayout.SOUTH);
-
-        JPanel historyPanel =
-                new JPanel(new BorderLayout());
-
-        historyPanel.add(
-                new JScrollPane(attemptTable),
-                BorderLayout.CENTER);
-
-        // Actions available for previous attempts.
-        JPanel historyActions = new JPanel(
-                new FlowLayout(FlowLayout.CENTER));
-
-        historyActions.add(resultsButton);
-        historyActions.add(clearHistoryButton);
-
-        historyPanel.add(
-                historyActions,
-                BorderLayout.SOUTH);
-
-        JTabbedPane tabs = new JTabbedPane();
-
-        tabs.addTab("My Quizzes", quizzesPanel);
-        tabs.addTab("Attempt History", historyPanel);
-
-        add(header, BorderLayout.NORTH);
-        add(tabs, BorderLayout.CENTER);
-        add(statusLabel, BorderLayout.SOUTH);
-
-        // Disabled until the other use cases
-        // are connected in AppBuilder.
-        playButton.setEnabled(false);
-        resultsButton.setEnabled(false);
-        createButton.setEnabled(false);
-
-        // Require confirmation before permanently deleting quizzes.
-        clearQuizzesButton.addActionListener(event -> {
-            if (controller != null && confirmClear(
-                    "Clear Saved Quizzes",
-                    "Delete all saved quizzes?\n"
-                            + "Your attempt history will be kept.\n"
-                            + "This action cannot be undone.")) {
-
-                controller.clearQuizzes();
-            }
-        });
-
-// Require confirmation before permanently deleting attempts.
-        clearHistoryButton.addActionListener(event -> {
-            if (controller != null && confirmClear(
-                    "Clear History",
-                    "Delete all previous attempts?\n"
-                            + "Your saved quizzes will be kept.\n"
-                            + "This action cannot be undone.")) {
-
-                controller.clearHistory();
-            }
-        });
-
-        addComponentListener(new ComponentAdapter() {
-            @Override
-            public void componentShown(ComponentEvent event) {
-                if (controller != null) {
-                    controller.refresh();
-                }
-            }
-        });
-
-        playButton.addActionListener(event ->
-                openSelected(
-                        quizTable,
-                        viewModel.getState().getQuizzes(),
-                        playAction
-                )
-        );
-
-        resultsButton.addActionListener(event ->
-                openSelected(
-                        attemptTable,
-                        viewModel.getState().getAttempts(),
-                        resultsAction
-                )
-        );
-
-        createButton.addActionListener(event -> {
-            if (createAction != null) {
-                createAction.run();
-            }
-        });
-
-        showState(viewModel.getState());
-    }
 
     /**
      * Asks the user to confirm a permanent deletion.
@@ -506,18 +526,33 @@ public class BrowseView extends JPanel
         this.controller = controller;
     }
 
+    /**
+     * Sets the action for playing the selected quiz. The button is disabled while it is null.
+     *
+     * @param action the action to run
+     */
     public void setPlayAction(
             Consumer<String> action) {
         this.playAction = action;
         playButton.setEnabled(action != null);
     }
 
+    /**
+     * Sets the action for viewing the selected attempt. The button is disabled while it is null.
+     *
+     * @param action the action to run
+     */
     public void setResultsAction(
             Consumer<String> action) {
         this.resultsAction = action;
         resultsButton.setEnabled(action != null);
     }
 
+    /**
+     * Sets the action for creating a quiz. The button is disabled while it is null.
+     *
+     * @param action the action to run
+     */
     public void setCreateAction(Runnable action) {
         this.createAction = action;
         createButton.setEnabled(action != null);
