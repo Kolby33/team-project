@@ -1,4 +1,3 @@
-
 package interface_adapter.create_quiz;
 
 import java.util.ArrayList;
@@ -34,8 +33,8 @@ public class CreateQuizPresenter implements CreateQuizOutputBoundary {
         state.setQuestionTexts(questionTexts);
         state.setCanSave(true);
         state.setSaveSuccessful(false);
-        state.setStatusMessage("Success! Fetched " + questions.size()
-                + " questions. Enter a name and click Save.");
+        state.setStatusMessage("Success! Fetched " + questions.size() + " questions"
+                + describeChoices(questions) + ". Enter a name and click Save.");
         createQuizViewModel.firePropertyChanged();
     }
 
@@ -61,5 +60,44 @@ public class CreateQuizPresenter implements CreateQuizOutputBoundary {
         state.setStatusMessage(
                 "Success! Quiz saved. Return to the library to play it!");
         createQuizViewModel.firePropertyChanged();
+    }
+
+    @Override
+    public void prepareCategoriesView(List<String> categories) {
+        final List<String> choices = new ArrayList<>();
+        choices.add(CreateQuizState.ANY);
+        choices.addAll(categories);
+
+        final CreateQuizState state = createQuizViewModel.getState();
+        state.setCategories(choices);
+        state.setCategoriesLoaded(true);
+        createQuizViewModel.firePropertyChanged();
+    }
+
+    /**
+     * Describes the category and difficulty of the fetched questions,
+     * e.g. " (Science: Computers, medium)", or "" if they are mixed.
+     */
+    private static String describeChoices(List<Question> questions) {
+        final String category = questions.get(0).getCategory();
+        final String difficulty = questions.get(0).getDifficulty();
+        boolean sameCategory = true;
+        boolean sameDifficulty = true;
+        for (Question question : questions) {
+            sameCategory = sameCategory && category.equals(question.getCategory());
+            sameDifficulty = sameDifficulty && difficulty.equals(question.getDifficulty());
+        }
+
+        final List<String> parts = new ArrayList<>();
+        if (sameCategory) {
+            parts.add(category);
+        }
+        if (sameDifficulty) {
+            parts.add(difficulty);
+        }
+        if (parts.isEmpty()) {
+            return "";
+        }
+        return " (" + String.join(", ", parts) + ")";
     }
 }
