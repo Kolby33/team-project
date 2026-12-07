@@ -101,7 +101,7 @@ public class PlayQuizView extends JPanel implements PropertyChangeListener {
     add(errorLabel, BorderLayout.SOUTH);
 
     backButton.setToolTipText("Esc");
-    skipButton.setToolTipText("Skip this question");
+    skipButton.setToolTipText("S (Skip this question)");
     nextButton.setToolTipText("Enter (pick an answer with 1-9)");
     addListeners();
     addKeyShortcuts();
@@ -198,6 +198,11 @@ public class PlayQuizView extends JPanel implements PropertyChangeListener {
     bindKey(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "next", () -> {
       if (QUESTION_CARD.equals(visibleCard) && nextButton.isEnabled()) {
         nextButton.doClick();
+      }
+    });
+    bindKey(KeyStroke.getKeyStroke(KeyEvent.VK_S, 0), "skip", () -> {
+      if (QUESTION_CARD.equals(visibleCard)) {
+        skipButton.doClick();
       }
     });
     bindKey(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "back", backButton::doClick);
