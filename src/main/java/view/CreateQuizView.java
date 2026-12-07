@@ -5,8 +5,7 @@ import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
-import java.util.ArrayList;
-
+import javax.swing.Timer;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -73,7 +72,7 @@ public class CreateQuizView extends JPanel implements PropertyChangeListener {
         listModel = new DefaultListModel<>();
         questionList = new JList<>(listModel);
 
-        statusArea = new JTextArea(2, 20);
+        statusArea = new JTextArea(4, 20);
         statusArea.setEditable(false);
         statusArea.setLineWrap(true);
         statusScroll = new JScrollPane(statusArea);
@@ -82,23 +81,40 @@ public class CreateQuizView extends JPanel implements PropertyChangeListener {
         add(new JScrollPane(questionList), BorderLayout.CENTER);
         add(statusScroll, BorderLayout.SOUTH);
 
+        // Re-enable fetching five seconds after the previous
+// fetch finishes.
+        Timer fetchCooldown = new Timer(5000, event -> {
+            fetchButton.setEnabled(true);
+            updateStatusMessage(viewModel.getState());
+        });
+
+        fetchCooldown.setRepeats(false);
+
         fetchButton.addActionListener(e -> {
-            if (controller != null) {
+            if (controller != null && fetchButton.isEnabled()) {
+
                 nameField.setText("");
                 saveButton.setEnabled(false);
-                controller.fetchQuestions("General", 5);
+
+                // Prevent repeated API requests during the cooldown.
+                fetchButton.setEnabled(false);
+
+                try {
+                    controller.fetchQuestions("General", 5);
+
+                } finally {
+                    // Start the cooldown after fetching finishes.
+                    updateStatusMessage(viewModel.getState());
+                    fetchCooldown.restart();
+                }
             }
         });
 
         saveButton.addActionListener(e -> {
             if (controller != null) {
                 String quizName = nameField.getText().trim();
-                if (quizName.isEmpty()) {
-                    statusArea.setText("Error: Please enter a quiz name first.");
-                    return;
-                }
-                controller.saveQuiz(quizName, viewModel.getState().getQuestions());
-                showSaveSuccess();
+                controller.saveQuiz(
+                        quizName, viewModel.getState().getQuestions());
             }
         });
 
@@ -109,6 +125,23 @@ public class CreateQuizView extends JPanel implements PropertyChangeListener {
         });
 
         showState(viewModel.getState());
+    }
+
+    /**
+     * Displays the current operation status and the
+     * API cooldown message when fetching is disabled.
+     *
+     * @param state the current Create Quiz state
+     */
+    private void updateStatusMessage(CreateQuizState state) {
+        String message = state.getStatusMessage();
+
+        if (!fetchButton.isEnabled()) {
+            message += "\nPlease wait up to 5 seconds "
+                    + "before fetching new questions.";
+        }
+
+        statusArea.setText(message);
     }
 
     /**
@@ -129,18 +162,13 @@ public class CreateQuizView extends JPanel implements PropertyChangeListener {
         for (String questionText : state.getQuestionTexts()) {
             listModel.addElement(questionText);
         }
-        saveButton.setEnabled(state.canSave());
-        statusArea.setText(state.getStatusMessage());
-    }
 
-    private void showSaveSuccess() {
-        final CreateQuizState state = viewModel.getState();
-        state.setQuestions(new ArrayList<>());
-        state.setQuestionTexts(new ArrayList<>());
-        state.setCanSave(false);
-        state.setStatusMessage("Success! Quiz saved to database. Click 'Go to Play Quiz' to play it!");
-        nameField.setText("");
-        viewModel.firePropertyChanged();
+        saveButton.setEnabled(state.canSave());
+        updateStatusMessage(state);
+
+        if (state.isSaveSuccessful()) {
+            nameField.setText("");
+        }
     }
 
     /**

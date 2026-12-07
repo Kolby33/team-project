@@ -217,4 +217,19 @@ class JsonQuizDataAccessObjectTest {
         assertTrue(dao.loadAllAttempts().isEmpty());
     }
 
+    @Test
+    void detectsExistingQuizNames() {
+        dao.saveQuiz(quiz);
+
+        assertTrue(dao.quizNameExists("Geography Quiz"));
+        assertTrue(dao.quizNameExists("geography quiz"));
+        assertTrue(dao.quizNameExists("  Geography Quiz  "));
+
+        assertFalse(dao.quizNameExists("Chemistry Quiz"));
+    }
+
+    @Test
+    void emptyStorageHasNoDuplicateNames() {
+        assertFalse(dao.quizNameExists("New Quiz"));
+    }
 }

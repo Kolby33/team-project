@@ -50,6 +50,19 @@ public class InMemoryQuizDataAccessObject
         .findFirst();
   }
 
+    /**
+     * Checks whether a quiz name is already used.
+     *
+     * @param name the quiz name to check
+     * @return true if a matching quiz exists
+     */
+    @Override
+    public boolean quizNameExists(String name) {
+        return quizzes.values().stream()
+                .anyMatch(quiz -> quiz.getName().trim()
+                        .equalsIgnoreCase(name.trim()));
+    }
+
   public List<Attempt> getSavedAttempts() {
     return Collections.unmodifiableList(attempts);
   }
