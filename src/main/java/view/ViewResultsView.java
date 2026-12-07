@@ -17,6 +17,7 @@ import javax.swing.JTable;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
+import interface_adapter.command.Command;
 import interface_adapter.view_results.ViewResultsState;
 import interface_adapter.view_results.ViewResultsViewModel;
 
@@ -40,7 +41,7 @@ public class ViewResultsView extends JPanel implements PropertyChangeListener {
   };
 
   /** What the Done button does. Set when the app is wired together. */
-  private Runnable doneAction = () -> { };
+  private Command doneCommand = () -> { };
 
   /**
    * Creates the view.
@@ -59,7 +60,7 @@ public class ViewResultsView extends JPanel implements PropertyChangeListener {
 
     final JPanel bottom = new JPanel(new FlowLayout(FlowLayout.RIGHT));
     bottom.add(doneButton);
-    doneButton.addActionListener(evt -> doneAction.run());
+    doneButton.addActionListener(evt -> doneCommand.execute());
 
     setLayout(new BorderLayout());
     add(header, BorderLayout.NORTH);
@@ -75,8 +76,13 @@ public class ViewResultsView extends JPanel implements PropertyChangeListener {
     return viewName;
   }
 
-  public void setDoneAction(Runnable doneAction) {
-    this.doneAction = doneAction;
+  /**
+   * Sets the command the Done button runs.
+   *
+   * @param doneCommand the command to run
+   */
+  public void setDoneCommand(Command doneCommand) {
+    this.doneCommand = doneCommand;
   }
 
   @Override

@@ -3,6 +3,7 @@ package view;
 import interface_adapter.browse.BrowseController;
 import interface_adapter.browse.BrowseState;
 import interface_adapter.browse.BrowseViewModel;
+import interface_adapter.command.Command;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -31,7 +32,6 @@ import java.awt.event.MouseEvent;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.List;
-import java.util.function.Consumer;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 
@@ -43,9 +43,9 @@ public class BrowseView extends JPanel
 
     private BrowseController controller;
 
-    private Consumer<String> playAction;
-    private Consumer<String> resultsAction;
-    private Runnable createAction;
+    private Command playCommand;
+    private Command resultsCommand;
+    private Command createCommand;
 
     private final DefaultTableModel quizTableModel =
             createTableModel(
@@ -214,24 +214,14 @@ public class BrowseView extends JPanel
         });
 
         playButton.addActionListener(event ->
-                openSelected(
-                        quizTable,
-                        viewModel.getState().getQuizzes(),
-                        playAction
-                )
-        );
+                runOnSelection(getSelectedQuizId(), playCommand));
 
         resultsButton.addActionListener(event ->
-                openSelected(
-                        attemptTable,
-                        viewModel.getState().getAttempts(),
-                        resultsAction
-                )
-        );
+                runOnSelection(getSelectedAttemptId(), resultsCommand));
 
         createButton.addActionListener(event -> {
-            if (createAction != null) {
-                createAction.run();
+            if (createCommand != null) {
+                createCommand.execute();
             }
         });
 
@@ -447,25 +437,30 @@ public class BrowseView extends JPanel
         };
     }
 
-    private void openSelected(
-            JTable table,
-            List<BrowseState.Row> rows,
-            Consumer<String> action) {
+    private void runOnSelection(String selectedId, Command command) {
 
-        int selected = table.getSelectedRow();
-
-        if (selected == -1) {
+        if (selectedId == null) {
             statusLabel.setText(
                     "Please select an item first.");
             return;
         }
 
-        int modelRow =
-                table.convertRowIndexToModel(selected);
-
-        if (action != null) {
-            action.accept(rows.get(modelRow).id);
+        if (command != null) {
+            command.execute();
         }
+    }
+
+    private static String selectedId(
+            JTable table,
+            List<BrowseState.Row> rows) {
+
+        int selected = table.getSelectedRow();
+
+        if (selected == -1) {
+            return null;
+        }
+
+        return rows.get(table.convertRowIndexToModel(selected)).id;
     }
 
     private void showState(BrowseState state) {
@@ -527,34 +522,50 @@ public class BrowseView extends JPanel
     }
 
     /**
-     * Sets the action for playing the selected quiz. The button is disabled while it is null.
+     * Sets the command for playing the selected quiz. The button is disabled while it is null.
      *
-     * @param action the action to run
+     * @param command the command to run
      */
-    public void setPlayAction(
-            Consumer<String> action) {
-        this.playAction = action;
-        playButton.setEnabled(action != null);
+    public void setPlayCommand(Command command) {
+        this.playCommand = command;
+        playButton.setEnabled(command != null);
     }
 
     /**
-     * Sets the action for viewing the selected attempt. The button is disabled while it is null.
+     * Sets the command for viewing the selected attempt. The button is disabled while it is null.
      *
-     * @param action the action to run
+     * @param command the command to run
      */
-    public void setResultsAction(
-            Consumer<String> action) {
-        this.resultsAction = action;
-        resultsButton.setEnabled(action != null);
+    public void setResultsCommand(Command command) {
+        this.resultsCommand = command;
+        resultsButton.setEnabled(command != null);
     }
 
     /**
-     * Sets the action for creating a quiz. The button is disabled while it is null.
+     * Sets the command for creating a quiz. The button is disabled while it is null.
      *
-     * @param action the action to run
+     * @param command the command to run
      */
-    public void setCreateAction(Runnable action) {
-        this.createAction = action;
-        createButton.setEnabled(action != null);
+    public void setCreateCommand(Command command) {
+        this.createCommand = command;
+        createButton.setEnabled(command != null);
+    }
+
+    /**
+     * Returns the id of the selected quiz.
+     *
+     * @return the id, or null if no quiz is selected
+     */
+    public String getSelectedQuizId() {
+        return selectedId(quizTable, viewModel.getState().getQuizzes());
+    }
+
+    /**
+     * Returns the id of the selected attempt.
+     *
+     * @return the id, or null if no attempt is selected
+     */
+    public String getSelectedAttemptId() {
+        return selectedId(attemptTable, viewModel.getState().getAttempts());
     }
 }
