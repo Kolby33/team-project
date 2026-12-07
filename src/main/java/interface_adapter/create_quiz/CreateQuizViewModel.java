@@ -1,5 +1,7 @@
 package interface_adapter.create_quiz;
 
+import java.util.ArrayList;
+
 import interface_adapter.ViewModel;
 
 /**
@@ -14,5 +16,17 @@ public class CreateQuizViewModel extends ViewModel<CreateQuizState> {
     public CreateQuizViewModel() {
         super(VIEW_NAME);
         setState(new CreateQuizState());
+    }
+
+    /**
+     * Clears the screen for a new quiz (keeps the loaded categories) and tells the view.
+     */
+    public void startNewQuiz() {
+        final CreateQuizState state = getState();
+        state.setQuestionTexts(new ArrayList<>());
+        state.setCanSave(false);
+        state.setSaveSuccessful(false);
+        state.setStatusMessage("Ready.");
+        firePropertyChanged();
     }
 }

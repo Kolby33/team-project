@@ -107,4 +107,20 @@ class CreateQuizPresenterTest {
         assertEquals(List.of("Any", "General Knowledge", "History"), state.getCategories());
         assertTrue(state.areCategoriesLoaded());
     }
+
+    @Test
+    void startNewQuizClearsTheScreenButKeepsCategories() {
+        presenter.prepareCategoriesView(List.of("History"));
+        presenter.prepareSuccessView(List.of(new Question("Q1", List.of("A", "B"), 0, "History", "easy")));
+        presenter.prepareSaveSuccessView();
+
+        viewModel.startNewQuiz();
+
+        final CreateQuizState state = viewModel.getState();
+        assertTrue(state.getQuestionTexts().isEmpty());
+        assertFalse(state.canSave());
+        assertFalse(state.isSaveSuccessful());
+        assertEquals("Ready.", state.getStatusMessage());
+        assertEquals(List.of("Any", "History"), state.getCategories());
+    }
 }
