@@ -95,6 +95,20 @@ public class JsonQuizDataAccessObject implements
         writeList(quizzesPath, quizzes);
     }
 
+    /**
+     * Checks whether a saved quiz has the supplied name.
+     * Ignores capitalization and surrounding whitespace.
+     *
+     * @param name the quiz name to check
+     * @return true if a matching quiz exists
+     */
+    @Override
+    public boolean quizNameExists(String name) {
+        return loadAllQuizzes().stream()
+                .anyMatch(quiz -> quiz.getName().trim()
+                        .equalsIgnoreCase(name.trim()));
+    }
+
     @Override
     public void saveAttempt(Attempt attempt) {
         List<Attempt> attempts = loadAllAttempts();

@@ -32,13 +32,56 @@ public class CreateQuizInteractor implements CreateQuizInputBoundary {
         }
     }
 
+
+    /**
+     * Validates and saves a quiz.
+     * Quiz names must be unique.
+     *
+     * @param name the name of the quiz
+     * @param questions the questions included in the quiz
+     */
     @Override
     public void saveQuiz(String name, List<Question> questions) {
-        // Build the entity here
-        String id = "quiz-" + System.currentTimeMillis();
-        Quiz newQuiz = new Quiz(id, name, questions, System.currentTimeMillis());
 
-        // Save it!
-        saveDataAccess.saveQuiz(newQuiz);
+        if (name == null || name.isBlank()) {
+            presenter.prepareFailView(
+                    "Please enter a quiz name first.");
+            return;
+        }
+
+        if (questions == null || questions.isEmpty()) {
+            presenter.prepareFailView(
+                    "Please fetch questions before saving.");
+            return;
+        }
+
+        String quizName = name.trim();
+
+        try {
+            // Prevent duplicate quiz names.
+            if (saveDataAccess.quizNameExists(quizName)) {
+                presenter.prepareFailView(
+                        "A quiz with this name already exists. "
+                                + "Please choose another name.");
+                return;
+            }
+
+            // Build the entity here.
+            String id = "quiz-" + System.currentTimeMillis();
+            Quiz newQuiz = new Quiz(
+                    id, quizName, questions,
+                    System.currentTimeMillis());
+
+            // Save the quiz.
+            saveDataAccess.saveQuiz(newQuiz);
+
+        } catch (RuntimeException e) {
+            presenter.prepareFailView(
+                    "Unable to save quiz. Please try again.");
+            return;
+        }
+
+        presenter.prepareSaveSuccessView();
     }
+
 }

@@ -49,5 +49,43 @@ class CreateQuizPresenterTest {
         assertFalse(state.canSave());
         assertEquals(1, changes);
     }
+
+    @Test
+    void duplicateNameErrorPreservesQuestions() {
+        final List<Question> questions = List.of(
+                new Question("Q1", List.of("A", "B"),
+                        0, "General", "easy"));
+
+        presenter.prepareSuccessView(questions);
+
+        presenter.prepareFailView(
+                "A quiz with this name already exists.");
+
+        final CreateQuizState state = viewModel.getState();
+
+        assertEquals(questions, state.getQuestions());
+        assertTrue(state.canSave());
+        assertFalse(state.isSaveSuccessful());
+
+        assertEquals(
+                "Error: A quiz with this name already exists.",
+                state.getStatusMessage());
+    }
+
+    @Test
+    void successfulSaveClearsQuestions() {
+        presenter.prepareSuccessView(List.of(
+                new Question("Q1", List.of("A", "B"),
+                        0, "General", "easy")));
+
+        presenter.prepareSaveSuccessView();
+
+        final CreateQuizState state = viewModel.getState();
+
+        assertTrue(state.getQuestions().isEmpty());
+        assertTrue(state.getQuestionTexts().isEmpty());
+        assertFalse(state.canSave());
+        assertTrue(state.isSaveSuccessful());
+    }
 }
 

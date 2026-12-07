@@ -1,3 +1,4 @@
+
 package interface_adapter.create_quiz;
 
 import java.util.ArrayList;
@@ -32,6 +33,7 @@ public class CreateQuizPresenter implements CreateQuizOutputBoundary {
         state.setQuestions(questions);
         state.setQuestionTexts(questionTexts);
         state.setCanSave(true);
+        state.setSaveSuccessful(false);
         state.setStatusMessage("Success! Fetched " + questions.size()
                 + " questions. Enter a name and click Save.");
         createQuizViewModel.firePropertyChanged();
@@ -40,7 +42,24 @@ public class CreateQuizPresenter implements CreateQuizOutputBoundary {
     @Override
     public void prepareFailView(String error) {
         final CreateQuizState state = createQuizViewModel.getState();
+        state.setSaveSuccessful(false);
         state.setStatusMessage("Error: " + error);
+        createQuizViewModel.firePropertyChanged();
+    }
+
+    /**
+     * Clears the creation form after a successful save
+     * and displays a confirmation message.
+     */
+    @Override
+    public void prepareSaveSuccessView() {
+        final CreateQuizState state = createQuizViewModel.getState();
+        state.setQuestions(new ArrayList<>());
+        state.setQuestionTexts(new ArrayList<>());
+        state.setCanSave(false);
+        state.setSaveSuccessful(true);
+        state.setStatusMessage(
+                "Success! Quiz saved. Return to the library to play it!");
         createQuizViewModel.firePropertyChanged();
     }
 }

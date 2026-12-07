@@ -13,6 +13,7 @@ public class CreateQuizState {
     private List<String> questionTexts = new ArrayList<>();
     private String statusMessage = "Ready.";
     private boolean canSave;
+    private boolean saveSuccessful;
 
     /**
      * Returns the fetched questions, which are passed back when the quiz is saved.
@@ -76,5 +77,24 @@ public class CreateQuizState {
      */
     public void setCanSave(boolean canSave) {
         this.canSave = canSave;
+    }
+
+    /**
+     * Returns whether the latest operation successfully
+     * saved a quiz.
+     *
+     * @return true if a quiz was successfully saved
+     */
+    public boolean isSaveSuccessful() {
+        return saveSuccessful;
+    }
+
+    /**
+     * Sets the result of the save operation.
+     *
+     * @param saveSuccessful whether saving succeeded
+     */
+    public void setSaveSuccessful(boolean saveSuccessful) {
+        this.saveSuccessful = saveSuccessful;
     }
 }
