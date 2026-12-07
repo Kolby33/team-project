@@ -11,6 +11,9 @@ import interface_adapter.ViewManagerModel;
 import interface_adapter.browse.BrowseController;
 import interface_adapter.browse.BrowsePresenter;
 import interface_adapter.browse.BrowseViewModel;
+import interface_adapter.command.PlayQuizCommand;
+import interface_adapter.command.ShowViewCommand;
+import interface_adapter.command.ViewResultsCommand;
 import interface_adapter.play_quiz.PlayQuizController;
 import interface_adapter.play_quiz.PlayQuizPresenter;
 import interface_adapter.play_quiz.PlayQuizViewModel;
@@ -146,7 +149,8 @@ public class AppBuilder {
         final PlayQuizInputBoundary interactor = new PlayQuizInteractor(playQuizDataAccessObject, presenter);
         final PlayQuizController playQuizController = new PlayQuizController(interactor);
         playQuizView.setPlayQuizController(playQuizController);
-        browseView.setPlayAction(playQuizController::startQuiz);
+        browseView.setPlayCommand(
+                new PlayQuizCommand(playQuizController, browseView::getSelectedQuizId));
         return this;
     }
 
@@ -166,10 +170,8 @@ public class AppBuilder {
         createQuizView = new CreateQuizView(createQuizViewModel);
 
         // Browse -> Create Quiz (Use Case 4 integration).
-        browseView.setCreateAction(() -> {
-            viewManagerModel.setState(createQuizView.getViewName());
-            viewManagerModel.firePropertyChanged();
-        });
+        browseView.setCreateCommand(
+                new ShowViewCommand(viewManagerModel, createQuizView.getViewName()));
 
         // Existing navigation callback now returns to Browse
         // instead of going directly to the Play Quiz screen.
@@ -228,11 +230,10 @@ public class AppBuilder {
                 new ViewResultsInteractor(viewResultsDataAccessObject, presenter);
         final ViewResultsController controller = new ViewResultsController(interactor);
         playQuizView.setViewResultsController(controller);
-        browseView.setResultsAction(controller::execute);
-        viewResultsView.setDoneAction(() -> {
-            viewManagerModel.setState(browseView.getViewName());
-            viewManagerModel.firePropertyChanged();
-        });
+        browseView.setResultsCommand(
+                new ViewResultsCommand(controller, browseView::getSelectedAttemptId));
+        viewResultsView.setDoneCommand(
+                new ShowViewCommand(viewManagerModel, browseView.getViewName()));
         return this;
     }
 
