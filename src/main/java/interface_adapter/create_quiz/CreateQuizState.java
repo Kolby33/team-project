@@ -9,11 +9,19 @@ import entity.Question;
  * Everything the Create Quiz screen needs to show.
  */
 public class CreateQuizState {
+    /** The choice that means "don't filter". */
+    public static final String ANY = "Any";
+
+    /** The difficulties the user can choose from. */
+    public static final List<String> DIFFICULTIES = List.of(ANY, "easy", "medium", "hard");
+
     private List<Question> questions = new ArrayList<>();
     private List<String> questionTexts = new ArrayList<>();
     private String statusMessage = "Ready.";
     private boolean canSave;
     private boolean saveSuccessful;
+    private List<String> categories = new ArrayList<>(List.of(ANY));
+    private boolean categoriesLoaded;
 
     /**
      * Returns the fetched questions, which are passed back when the quiz is saved.
@@ -96,5 +104,37 @@ public class CreateQuizState {
      */
     public void setSaveSuccessful(boolean saveSuccessful) {
         this.saveSuccessful = saveSuccessful;
+    }
+
+    /**
+     * Returns the categories the user can choose from, starting with "Any".
+     * @return the category names
+     */
+    public List<String> getCategories() {
+        return categories;
+    }
+
+    /**
+     * Sets the categories the user can choose from.
+     * @param categories the category names, starting with "Any"
+     */
+    public void setCategories(List<String> categories) {
+        this.categories = categories;
+    }
+
+    /**
+     * Returns whether the categories have been loaded (or loading was tried).
+     * @return true once the categories have been loaded
+     */
+    public boolean areCategoriesLoaded() {
+        return categoriesLoaded;
+    }
+
+    /**
+     * Sets whether the categories have been loaded.
+     * @param categoriesLoaded true once the categories have been loaded
+     */
+    public void setCategoriesLoaded(boolean categoriesLoaded) {
+        this.categoriesLoaded = categoriesLoaded;
     }
 }

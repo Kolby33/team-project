@@ -36,7 +36,8 @@ class CreateQuizPresenterTest {
         assertEquals(questions, state.getQuestions());
         assertEquals(List.of("Q1", "Q2"), state.getQuestionTexts());
         assertTrue(state.canSave());
-        assertEquals("Success! Fetched 2 questions. Enter a name and click Save.", state.getStatusMessage());
+        assertEquals("Success! Fetched 2 questions (General, easy). Enter a name and click Save.",
+                state.getStatusMessage());
         assertEquals(1, changes);
     }
 
@@ -87,5 +88,23 @@ class CreateQuizPresenterTest {
         assertFalse(state.canSave());
         assertTrue(state.isSaveSuccessful());
     }
-}
 
+    @Test
+    void mixedQuestionsDoNotClaimOneCategoryOrDifficulty() {
+        presenter.prepareSuccessView(List.of(
+                new Question("Q1", List.of("A", "B"), 0, "History", "easy"),
+                new Question("Q2", List.of("C", "D"), 1, "Sports", "hard")));
+
+        assertEquals("Success! Fetched 2 questions. Enter a name and click Save.",
+                viewModel.getState().getStatusMessage());
+    }
+
+    @Test
+    void categoriesStartWithAny() {
+        presenter.prepareCategoriesView(List.of("General Knowledge", "History"));
+
+        final CreateQuizState state = viewModel.getState();
+        assertEquals(List.of("Any", "General Knowledge", "History"), state.getCategories());
+        assertTrue(state.areCategoriesLoaded());
+    }
+}

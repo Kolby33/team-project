@@ -1,15 +1,28 @@
 package use_case.create_quiz;
 
-import entity.Question;
-import entity.Quiz;
 import java.util.List;
 
+import entity.Question;
+import entity.Quiz;
+
+/**
+ * The Create Quiz interactor: fetches questions from the trivia API with the
+ * user's choices, and saves them as a new quiz with a unique name.
+ */
 public class CreateQuizInteractor implements CreateQuizInputBoundary {
+    /** The API returns at most 50 questions per request. */
+    public static final int MAX_QUESTIONS = 50;
+
     private final FetchQuestionsDataAccessInterface dataAccess;
-    private final SaveQuizDataAccessInterface saveDataAccess; // NEW
+    private final SaveQuizDataAccessInterface saveDataAccess;
     private final CreateQuizOutputBoundary presenter;
 
-    // Update constructor to take the save gateway
+    /**
+     * Creates the interactor.
+     * @param dataAccess where questions and categories are fetched from
+     * @param saveDataAccess where new quizzes are saved
+     * @param presenter where results are sent to be shown
+     */
     public CreateQuizInteractor(FetchQuestionsDataAccessInterface dataAccess,
                                 SaveQuizDataAccessInterface saveDataAccess,
                                 CreateQuizOutputBoundary presenter) {
@@ -19,19 +32,40 @@ public class CreateQuizInteractor implements CreateQuizInputBoundary {
     }
 
     @Override
-    public void execute(String category, int amount) {
+    public void execute(CreateQuizInputData inputData) {
+        final int amount = inputData.getAmount();
+        if (amount < 1 || amount > MAX_QUESTIONS) {
+            presenter.prepareFailView("Choose between 1 and " + MAX_QUESTIONS + " questions.");
+            return;
+        }
+
         try {
-            List<Question> questions = dataAccess.fetchQuestions(category, amount);
+            final List<Question> questions = dataAccess.fetchQuestions(
+                    inputData.getCategory(), inputData.getDifficulty(), amount);
             if (questions.isEmpty()) {
                 presenter.prepareFailView("No questions returned.");
-            } else {
+            }
+            else {
                 presenter.prepareSuccessView(questions);
             }
-        } catch (Exception e) {
+        }
+        catch (RuntimeException e) {
             presenter.prepareFailView("API Error: " + e.getMessage());
         }
     }
 
+    @Override
+    public void loadCategories() {
+        try {
+            presenter.prepareCategoriesView(dataAccess.fetchCategories());
+        }
+        catch (RuntimeException e) {
+            // Still usable: the user can fetch from any category.
+            presenter.prepareCategoriesView(List.of());
+            presenter.prepareFailView("Couldn't load categories (" + e.getMessage()
+                    + "). You can still fetch from any category.");
+        }
+    }
 
     /**
      * Validates and saves a quiz.
@@ -75,7 +109,8 @@ public class CreateQuizInteractor implements CreateQuizInputBoundary {
             // Save the quiz.
             saveDataAccess.saveQuiz(newQuiz);
 
-        } catch (RuntimeException e) {
+        }
+        catch (RuntimeException e) {
             presenter.prepareFailView(
                     "Unable to save quiz. Please try again.");
             return;
@@ -83,5 +118,4 @@ public class CreateQuizInteractor implements CreateQuizInputBoundary {
 
         presenter.prepareSaveSuccessView();
     }
-
 }
