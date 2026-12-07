@@ -23,11 +23,18 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+/** Stores quizzes and attempts in JSON files. */
 public class JsonQuizDataAccessObject implements
         BrowseDataAccessInterface,
         SaveQuizDataAccessInterface,
         PlayQuizDataAccessInterface,
         ViewResultsDataAccessInterface {
+
+    private static final Type QUIZ_LIST_TYPE =
+            new TypeToken<List<Quiz>>() {}.getType();
+
+    private static final Type ATTEMPT_LIST_TYPE =
+            new TypeToken<List<Attempt>>() {}.getType();
 
     private final Gson gson = new GsonBuilder()
             .setPrettyPrinting()
@@ -36,12 +43,7 @@ public class JsonQuizDataAccessObject implements
     private final Path quizzesPath;
     private final Path attemptsPath;
 
-    private static final Type QUIZ_LIST_TYPE =
-            new TypeToken<List<Quiz>>() {}.getType();
-
-    private static final Type ATTEMPT_LIST_TYPE =
-            new TypeToken<List<Attempt>>() {}.getType();
-
+    /** Uses the JSON files in the data folder. */
     public JsonQuizDataAccessObject() {
         this(
                 Path.of("data", "quizzes.json"),
@@ -49,6 +51,12 @@ public class JsonQuizDataAccessObject implements
         );
     }
 
+    /**
+     * Uses the given JSON files.
+     *
+     * @param quizzesPath the file that holds the quizzes
+     * @param attemptsPath the file that holds the attempts
+     */
     public JsonQuizDataAccessObject(
             Path quizzesPath,
             Path attemptsPath) {
